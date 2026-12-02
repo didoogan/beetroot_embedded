@@ -15,16 +15,16 @@ class PoliceLeds {
   int delayTime;
   bool phase = true;
 
-  public:
+public:
   PoliceLeds(std::array<uint8_t, LEDS_COUNT> pins, int delayTime)
-   : pins(pins), delayTime(delayTime) {
-   }
+      : pins(pins), delayTime(delayTime) {}
 
-   void begin(){
-    for (int pin : pins) pinMode(pin, OUTPUT);
-   }
+  void begin() {
+    for (int pin : pins)
+      pinMode(pin, OUTPUT);
+  }
 
-   void blink() {
+  void blink() {
     for (uint8_t pin : pins) {
       digitalWrite(pin, phase ? HIGH : LOW);
       phase = !phase;
@@ -37,9 +37,8 @@ class PoliceLeds {
       }
     }
     delay(delayTime);
-
   }
-  };  
+};
 
 PoliceLeds leds({RED_PIN, BLUE_PIN, RED2_PIN}, START_DELAY_TIME);
 
