@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "author": "doogan",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {
+        "flashSize": "16",
+        "psramSize": "8",
+        "psramType": "octal"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledHigh",
+      "top": -80,
+      "left": 180,
+      "attrs": {
+        "color": "red"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rHigh",
+      "top": 20,
+      "left": 160,
+      "rotate": 90,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledLow",
+      "top": -80,
+      "left": 300,
+      "attrs": {
+        "color": "blue"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rLow",
+      "top": 20,
+      "left": 280,
+      "rotate": 90,
+      "attrs": {
+        "value": "220"
+      }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "esp:3V3", "rHigh:1", "red", [] ],
+    [ "rHigh:2", "ledHigh:A", "red", [] ],
+    [ "ledHigh:C", "esp:48", "red", [] ],
+    [ "esp:48", "rLow:1", "blue", [] ],
+    [ "rLow:2", "ledLow:A", "blue", [] ],
+    [ "ledLow:C", "esp:GND.1", "black", [] ]
+  ],
+  "dependencies": {}
+}
