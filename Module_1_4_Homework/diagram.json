@@ -20,7 +20,7 @@
   "connections": [
     [ "esp:TX", "$serialMonitor:RX", "", [] ],
     [ "esp:RX", "$serialMonitor:TX", "", [] ],
-    [ "esp:15", "r1:1", "red", [] ],
+    [ "esp:14", "r1:1", "red", [] ],
     [ "r1:2", "led1:A", "red", [] ],
     [ "led1:C", "esp:GND.1", "black", [] ],
     [ "esp:16", "r2:1", "green", [] ],

@@ -1,6 +1,6 @@
 #include <Arduino.h>
 
-constexpr uint8_t LED_PIN1 = 15;
+constexpr uint8_t LED_PIN1 = 18;
 constexpr uint8_t LED_PIN2 = 16;
 
 constexpr uint8_t BTN_PIN1 = 21;
@@ -44,7 +44,7 @@ class Lighting {
     Serial.println(delay_m);
   }
 
-  void light() {
+  void blink() {
     if (state == 0) {
       modeOff();
     } else if (state == 1) {
@@ -52,10 +52,11 @@ class Lighting {
     } else if (state == 2) {
       mode2();
     }
+    delay(delay_m);
   }
 
 public:
-  void listen() {
+  void run() {
     int button1State = digitalRead(BTN_PIN1);
     int button2State = digitalRead(BTN_PIN2);
     log(button1State, button2State);
@@ -66,8 +67,7 @@ public:
     if (button2State == LOW) {
       state = 2;
     }
-    light();
-    delay(delay_m);
+    blink();
   }
 
   void begin() {
@@ -86,5 +86,5 @@ void setup() {
 }
 
 void loop() {
-  lighting.listen();
+  lighting.run();
 }
