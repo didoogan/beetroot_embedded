@@ -71,8 +71,7 @@ public:
   }
 
   void begin() {
-    // Serial.begin(115200);
-    Serial.begin(9600);
+    Serial.begin(115200);
     pinMode(LED_PIN1, OUTPUT);
     pinMode(LED_PIN2, OUTPUT);
     pinMode(BTN_PIN1, INPUT_PULLUP);
