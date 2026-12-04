@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "author": "doogan",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": { "flashSize": "16", "psramSize": "8", "psramType": "octal" }
+    },
+    { "type": "wokwi-led", "id": "led1", "top": -80, "left": 180, "attrs": { "color": "red" } },
+    { "type": "wokwi-led", "id": "led2", "top": -80, "left": 240, "attrs": { "color": "green" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": 20, "left": 160, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "r2", "top": 20, "left": 220, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-pushbutton", "id": "btn1", "top": 150, "left": 200, "attrs": { "color": "blue", "label": "BTN1 (GPIO 21)" } },
+    { "type": "wokwi-pushbutton", "id": "btn2", "top": 150, "left": 300, "attrs": { "color": "yellow", "label": "BOOT (GPIO 0)" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "esp:15", "r1:1", "red", [] ],
+    [ "r1:2", "led1:A", "red", [] ],
+    [ "led1:C", "esp:GND.1", "black", [] ],
+    [ "esp:16", "r2:1", "green", [] ],
+    [ "r2:2", "led2:A", "green", [] ],
+    [ "led2:C", "esp:GND.1", "black", [] ],
+    [ "esp:21", "btn1:1.l", "blue", [] ],
+    [ "btn1:2.l", "esp:GND.1", "black", [] ],
+    [ "esp:0", "btn2:1.l", "gold", [] ],
+    [ "btn2:2.l", "esp:GND.1", "black", [] ]
+  ],
+  "dependencies": {}
+}

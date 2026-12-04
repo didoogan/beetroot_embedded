@@ -2,18 +2,25 @@
 """Fix the ESP32 IntelliSense error 'cannot open source file "mach-o/getsect.h"'.
 
 VS Code's C/C++ extension treats ESP32 code as macOS code, so ESP-IDF headers try to
-include macOS-only files. For every PlatformIO project next to this script, this:
-  1. writes .vscode/intellisense_fix.h, which undefines __APPLE__/__MACH__ for IntelliSense only;
-  2. force-includes that header via c_cpp_properties.json;
-  3. removes the empty "" PlatformIO adds to compilerArgs.
+include macOS-only files. This script:
+  1. writes ~/.platformio/intellisense_fix.h, which undefines __APPLE__/__MACH__ for
+     IntelliSense only (the real compiler never sees it);
+  2. patches PlatformIO's VS Code template so every generated c_cpp_properties.json
+     force-includes that header and has no empty "" in compilerArgs;
+  3. applies the same fix to existing projects next to this script.
 
-Re-run it after creating a project or after PlatformIO regenerates c_cpp_properties.json.
-Safe to run repeatedly.
+Safe to run repeatedly. A launchd agent (com.doogan.fix-intellisense) runs it at login and
+every 5 minutes, which re-applies the template patch after PlatformIO updates.
+Restore the original template with: --restore-template
 """
 
 import re
+import shutil
+import sys
 from pathlib import Path
 
+PIO_HOME = Path.home() / ".platformio"
+FIX_HEADER_PATH = PIO_HOME / "intellisense_fix.h"
 FIX_HEADER = """\
 // Editor-only: stops IntelliSense from treating ESP32 code as macOS code.
 #ifdef __INTELLISENSE__
@@ -21,31 +28,88 @@ FIX_HEADER = """\
 #undef __MACH__
 #endif
 """
+MARKER = "intellisense_fix.h"
+
+TEMPLATE_TAIL = f"""\
+            "forcedInclude": [
+% for include in forced_includes or []:
+                "{{{{ include }}}}",
+% end
+                "{FIX_HEADER_PATH}"
+            ],
+            "compilerPath": "{{{{ cc_path }}}}",
+            "compilerArgs": [
+% compiler_args = filter_args(cc_flags, ["-m", "-i", "@"], ["-include", "-imacros"])
+% for index, flag in enumerate(compiler_args):
+                "{{{{ flag }}}}"{{{{ "," if index < len(compiler_args) - 1 else "" }}}}
+% end
+            ]
+"""
+
+
+def write_if_changed(path: Path, text: str) -> bool:
+    if path.exists() and path.read_text() == text:
+        return False
+    path.write_text(text)
+    return True
+
+
+def find_templates() -> list[Path]:
+    return list(
+        (PIO_HOME / "penv").glob(
+            "lib/python*/site-packages/platformio/project/integration/tpls/vscode/.vscode/"
+            "c_cpp_properties.json.tpl"
+        )
+    )
+
+
+def patch_template(template: Path) -> str:
+    text = template.read_text()
+    if MARKER in text:
+        return "already patched"
+
+    pattern = re.compile(
+        r'^% if forced_includes:\n.*?^\s*"compilerArgs": \[\n.*?^\s*""\n\s*\]\n',
+        re.MULTILINE | re.DOTALL,
+    )
+    if not pattern.search(text):
+        return "failed (template layout changed; fix not applied)"
+
+    backup = template.with_name(template.name + ".orig")
+    if not backup.exists():
+        shutil.copy2(template, backup)
+    template.write_text(pattern.sub(lambda _: TEMPLATE_TAIL, text, count=1))
+    return "patched"
+
+
+def restore_templates() -> None:
+    for template in find_templates():
+        backup = template.with_name(template.name + ".orig")
+        if backup.exists():
+            shutil.copy2(backup, template)
+            print(f"restored {template}")
 
 
 def fix_project(project: Path) -> str:
-    vscode = project / ".vscode"
-    props_file = vscode / "c_cpp_properties.json"
+    props_file = project / ".vscode" / "c_cpp_properties.json"
     if not props_file.exists():
-        return "skipped (no .vscode/c_cpp_properties.json yet; open the project in VS Code first)"
-
-    header = vscode / "intellisense_fix.h"
-    header.write_text(FIX_HEADER)
+        return "skipped (open it in VS Code first)"
 
     text = props_file.read_text()
     original = text
 
     text = re.sub(r',\s*""(\s*\])', r"\1", text)
 
-    if "intellisense_fix.h" not in text:
+    if MARKER not in text:
         text, count = re.subn(
             r'^(\s*)"compilerPath":',
-            lambda m: f'{m.group(1)}"forcedInclude": ["{header}"],\n{m.group(0)}',
+            lambda m: f'{m.group(1)}"forcedInclude": ["{FIX_HEADER_PATH}"],\n{m.group(0)}',
             text,
+            count=1,
             flags=re.MULTILINE,
         )
         if count == 0:
-            return "failed (no compilerPath found in c_cpp_properties.json)"
+            return "failed (no compilerPath found)"
 
     if text == original:
         return "already fixed"
@@ -54,12 +118,21 @@ def fix_project(project: Path) -> str:
 
 
 def main() -> None:
-    root = Path(__file__).resolve().parent
-    projects = sorted(p.parent for p in root.glob("*/platformio.ini"))
-    if not projects:
-        print("No PlatformIO projects found.")
+    if "--restore-template" in sys.argv:
+        restore_templates()
         return
-    for project in projects:
+
+    PIO_HOME.mkdir(exist_ok=True)
+    write_if_changed(FIX_HEADER_PATH, FIX_HEADER)
+
+    for template in find_templates():
+        print(f"PlatformIO template: {patch_template(template)}")
+
+    if "--template-only" in sys.argv:
+        return
+
+    root = Path(__file__).resolve().parent
+    for project in sorted(p.parent for p in root.glob("*/platformio.ini")):
         print(f"{project.name}: {fix_project(project)}")
 
 
