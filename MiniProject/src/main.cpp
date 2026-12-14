@@ -2,13 +2,15 @@
 #include "PowerController.h"
 #include "config.h"
 
+constexpr uint8_t LDR_PIN = 6;
+constexpr uint8_t RED_LED_PIN = 7;
+constexpr uint8_t GREEN_LED_PIN = 16;
+constexpr uint8_t BLUE_LED_PIN = 17;
+constexpr uint8_t INCOME_SIGNAL_PIN = 15;
+constexpr uint8_t ADC_RESOLUTION_BITS = 12;
+
+
 PowerController powerController = PowerController(
-  config::INCOME_SIGNAL_PIN,
-  config::RED_LED_PIN,
-  config::GREEN_LED_PIN,
-  config::BLUE_LED_PIN,
-  config::LDR_PIN,
-  config::ADC_RESOLUTION_BITS,
   config::VOLTAGE_ON_THRESHOLD,
   config::VOLTAGE_OFF_THRESHOLD
 );
@@ -21,9 +23,21 @@ void IRAM_ATTR onInputChange() {
 uint32_t lastLdrCheck = 0;
 uint32_t lastRedToggleCheck = 0;
 
+void applyLeds() {
+  digitalWrite(RED_LED_PIN, powerController.getRedLedState());
+  digitalWrite(GREEN_LED_PIN, powerController.getGreenLedState());
+  digitalWrite(BLUE_LED_PIN, powerController.getBlueLedState());
+}
+
 void setup() {
-  powerController.setup();
-  attachInterrupt(digitalPinToInterrupt(config::INCOME_SIGNAL_PIN), onInputChange, CHANGE);
+  Serial.begin(115200);
+  analogReadResolution(ADC_RESOLUTION_BITS);
+  pinMode(INCOME_SIGNAL_PIN, INPUT_PULLDOWN);
+  pinMode(RED_LED_PIN, OUTPUT);
+  pinMode(GREEN_LED_PIN, OUTPUT);
+  pinMode(BLUE_LED_PIN, OUTPUT);
+  attachInterrupt(digitalPinToInterrupt(INCOME_SIGNAL_PIN), onInputChange, CHANGE);
+  delay(500);
 }
 
 
@@ -37,10 +51,14 @@ void loop() {
   if (needRedToggle) {
     powerController.updateRedLedToggleDelay();
     lastRedToggleCheck = now;
+    applyLeds();
   }
   if (inputChanged || ldrDue) {
     inputChanged = false;
     lastLdrCheck = now;
-    powerController.manageLeds();
+    int rawMiliVolts = analogReadMilliVolts(LDR_PIN);
+    bool isInputVoltageIn = digitalRead(INCOME_SIGNAL_PIN);
+    powerController.manageLeds(rawMiliVolts, isInputVoltageIn);
+    applyLeds();
   }
 }

@@ -1,46 +1,20 @@
 #include "PowerController.h"
-#include <Arduino.h>
 
 
-PowerController::PowerController(
-    uint8_t incomeSignalPin,
-    uint8_t redLedPin,
-    uint8_t greenLedPin,
-    uint8_t blueLedPin,
-    uint8_t ldrPin,
-    uint8_t resolution,
-    float volategeOnThreashold,
-    float volategeOffThreashold)
-      :    incomeSignalPin(incomeSignalPin),
-          redLedPin(redLedPin),
-          greenLedPin(greenLedPin),
-          blueLedPin(blueLedPin),
-          ldrPin(ldrPin),
-          resolution(resolution),
-          volategeOnThreashold(volategeOnThreashold),
-          volategeOffThreashold(volategeOffThreashold) {}
-
- void PowerController::setup() {
-    Serial.begin(115200);
-    analogReadResolution(resolution);
-    pinMode(incomeSignalPin, INPUT_PULLDOWN);
-    pinMode(redLedPin, OUTPUT);
-    pinMode(greenLedPin, OUTPUT);
-    pinMode(blueLedPin, OUTPUT);
-    delay(500);
- }
+PowerController::PowerController(float volategeOnThreashold, float volategeOffThreashold)
+      : volategeOnThreashold(volategeOnThreashold),
+        volategeOffThreashold(volategeOffThreashold) {}
 
  void PowerController::switchRedLed(bool state) {
     redLedState = state;
-    digitalWrite(redLedPin, state);
  }
 
  void PowerController::switchGreenLed(bool state) {
-    digitalWrite(greenLedPin, state);
+    greenLedState = state;
  }
 
  void PowerController::switchBlueLed(bool state) {
-    digitalWrite(blueLedPin, state);
+    blueLedState = state;
  }
 
  void PowerController::updateRedLedToggleDelay() {
@@ -53,19 +27,15 @@ PowerController::PowerController(
     switchRedLed(!redLedState);
  }
 
- void PowerController::manageLeds() {
-    int rawMiliVolts = analogReadMilliVolts(ldrPin);
-    bool isInputVoltageIn = digitalRead(incomeSignalPin);
+ void PowerController::manageLeds(int rawMiliVolts, bool isInputVoltageIn) {
     if(isInputVoltageIn) {
       switchGreenLed(true);
-      greenLedState = true;
 
       switchRedLed(false);
       redToggleCount = 0;
       switchBlueLed(false);
     } else {
       switchGreenLed(false);
-      greenLedState = false;
     }
 
     if (!isInputVoltageIn && rawMiliVolts * 0.001 > volategeOnThreashold) {
@@ -76,6 +46,14 @@ PowerController::PowerController(
     }
  }
 
+ bool PowerController::getRedLedState() const {
+    return redLedState;
+ }
+
  bool PowerController::getGreenLedState() const {
     return greenLedState;
+ }
+
+ bool PowerController::getBlueLedState() const {
+    return blueLedState;
  }
