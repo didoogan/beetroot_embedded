@@ -1,51 +1,46 @@
+#include "config.h"
 #include <Arduino.h>
 
-constexpr uint8_t LED_PIN = 2;
-constexpr uint32_t SERIAL_PORT = 115200;
-
-
-constexpr enum LedState {ON, OFF};
-
-volatile uint32_t ledLastToggle  = 0;
-constexpr uint16_t DELAY = 1000;
-
-void IRAM_ATTR onLedDelay() {
-  ledDelay = millis();
-}
+enum class LedState : uint8_t { ON, OFF };
 
 class Led {
-  uint8_t ledPin;
+  const uint8_t m_pin;
   LedState m_state = LedState::OFF;
 
-  public:
-  Led(uint8_t ledPin) 
-  : ledPin(ledPin) {}
+public:
+  explicit constexpr Led(uint8_t pin) : m_pin(pin) {}
 
   void init() {
-    pinMode(ledPin, OUTPUT);
+    pinMode(m_pin, OUTPUT);
+    set(LedState::OFF);
   }
 
-  void setState(LedState state) {
-    digitalWrite(ledPin, state == LedState::ON ? HIGH : LOW);
+  void set(LedState state) {
+    digitalWrite(m_pin, state == LedState::ON ? HIGH : LOW);
     m_state = state;
   }
 
-  LedState getState() {
+  void toggle() {
+    set(getState() == LedState::OFF ? LedState::ON : LedState::OFF);
+  }
+
+  LedState getState() const {
     return m_state;
   }
 };
 
-Led led = Led(LED_PIN);
+static Led led{Config::LED_PIN};
 
 void setup() {
-  Serial.begin(SERIAL_PORT);
-  ledLastToggle = millis();
+  led.init();
+  Serial.begin(Config::SERIAL_BAUD_RATE);
 }
 
 void loop() {
+  static uint32_t lastToggleMs = 0;
   uint32_t now = millis();
-  if (now - ledLastToggle >= DELAY) {
-    ledLastToggle = now;
-    led.setState(led.getState() == LedState::OFF ? LedState::ON : LedState::OFF);
+  if (now - lastToggleMs >= Config::BLINK_INTERVAL_MS) {
+    lastToggleMs = now;
+    led.toggle();
   }
 }

@@ -1,0 +1,14 @@
+CompileFlags:
+  # PlatformIO's compile database uses a bare compiler name; clangd needs the full path
+  # to match --query-driver and read the toolchain's system include paths.
+  Compiler: /Users/doogan/.platformio/packages/toolchain-xtensa-esp-elf/bin/xtensa-esp32s3-elf-g++
+  Remove:
+    # GCC/Xtensa-only flags that clang does not understand
+    - -m*
+    - -fstrict-volatile-bitfields
+    - -freorder-blocks
+    - -fno-tree-switch-conversion
+    - -Wno-error=maybe-uninitialized
+  Add:
+    # clangd would otherwise add the macOS SDK as sysroot, which leaks macOS headers into ESP32 code
+    - --sysroot=/Users/doogan/.platformio/packages/toolchain-xtensa-esp-elf/xtensa-esp-elf
