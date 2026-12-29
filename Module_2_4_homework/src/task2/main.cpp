@@ -1,8 +1,10 @@
-#include "esp32-hal-gpio.h"
 #include <Arduino.h>
+#include <cstdint>
 
 constexpr uint8_t BTN_PIN = 4;
 constexpr uint8_t DEBOUNCE_MS = 50;
+constexpr uint32_t TIMER_FREQ_HZ = 1'000'000;
+constexpr uint32_t TICK_RATE_HZ = 1'000;
 
 struct Button {
   const uint8_t PIN;
@@ -28,13 +30,13 @@ void IRAM_ATTR buttonISR(void *arg) {
 void setup() {
   Serial.begin(115200);
 
-  pinMode(button.PIN, INPUT_PULLUP);
+  pinMode(button.PIN, INPUT_PULLDOWN);
 
-  attachInterruptArg(button.PIN, buttonISR, &button, FALLING);
+  attachInterruptArg(button.PIN, buttonISR, &button, RISING);
 
-  timer = timerBegin(1000000);
+  timer = timerBegin(TIMER_FREQ_HZ);
   timerAttachInterrupt(timer, &incrementTicksCounts);
-  timerAlarm(timer, 1000000 / 1000, true, 0);
+  timerAlarm(timer, TIMER_FREQ_HZ / TICK_RATE_HZ, true, 0);
 }
 
 void loop() {

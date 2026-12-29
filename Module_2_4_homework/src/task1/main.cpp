@@ -1,4 +1,3 @@
-#include "esp32-hal-gpio.h"
 #include <Arduino.h>
 
 constexpr uint8_t BTN_PIN = 4;
@@ -20,8 +19,8 @@ void IRAM_ATTR buttonISR(void *arg) {
 void setup() {
   Serial.begin(115200);
 
-  pinMode(button.PIN, INPUT_PULLUP);
-  attachInterruptArg(button.PIN, buttonISR, &button, FALLING);
+  pinMode(button.PIN, INPUT_PULLDOWN);
+  attachInterruptArg(button.PIN, buttonISR, &button, RISING);
 }
 
 void loop() {
